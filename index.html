@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مخطط الأهداف الهرمي | 3 مستويات • PDF • Excel • تعدد الخطط</title>
+  <!-- خط Cairo العربي -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- مكتبة تصدير PDF (html2pdf.js) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <!-- مكتبة تصدير Excel (SheetJS) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#060a14',
+              900: '#0a1020',
+              800: '#111b33',
+              700: '#1a2744',
+              600: '#24355a',
+            },
+            silver: {
+              100: '#f1f5f9',
+              200: '#e2e8f0',
+              300: '#cbd5e1',
+              400: '#94a3b8',
+              500: '#64748b',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #0a1020;
+      color: #e2e8f0;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a1020;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #24355a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b5284;
+    }
+
+    .metallic-card {
+      background: linear-gradient(145deg, rgba(26, 39, 68, 0.88), rgba(17, 27, 51, 0.96));
+      border: 1px solid rgba(203, 213, 225, 0.14);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    /* تنسيقات الطباعة البديلة في حال عدم توفر الإنترنت */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #pdfPrintArea {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-navy-900 text-silver-200 selection:bg-sky-500/30">
+
+  <!-- ==================== الشريط العلوي ==================== -->
+  <header class="no-print sticky top-0 z-30 bg-navy-950/95 backdrop-blur-md border-b border-silver-300/15">
+    <div class="w-full max-w-[1920px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- الشعار + زر القائمة الجانبية للخطط -->
+      <div class="flex items-center gap-2.5">
+        <button id="openDrawerBtn" type="button" title="إدارة الخطط المحفوظة والإعدادات"
+          class="p-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-silver-300/15 text-silver-200 transition flex items-center gap-1.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <span class="hidden sm:inline text-xs font-bold">الخطط</span>
+        </button>
+
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 text-white text-[11px] font-extrabold shadow">3 مستويات</span>
+            <h1 id="activePlanNameHeader" class="text-sm sm:text-base font-extrabold text-silver-100 truncate max-w-[180px] sm:max-w-[280px]">
+              مخطط الأهداف الهرمي
+            </h1>
+            <span id="autoSaveBadge" class="hidden md:inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+              ● محفوظ تلقائياً
+            </span>
+          </div>
+          <p class="text-[11px] text-silver-400 hidden sm:block">مصفوفة الماندالا (1 ← 2 ← 3) • الأوزان والإنجاز • التوالي والتوازي</p>
+        </div>
+      </div>
+
+      <!-- أدوات التاريخ والتصدير وملء الشاشة -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+        <!-- تاريخ بداية الخطة -->
+        <div class="flex items-center gap-1.5 bg-navy-800/90 px-2.5 py-1.5 rounded-xl border border-silver-300/15">
+          <label for="projectStartDate" class="text-silver-400 text-[11px] whitespace-nowrap">البداية:</label>
+          <input id="projectStartDate" type="date"
+            class="bg-transparent text-silver-100 font-semibold text-xs focus:outline-none cursor-pointer" />
+        </div>
+
+        <!-- النهاية المتوقعة -->
+        <div class="hidden xl:flex items-center gap-1.5 bg-navy-800/90 px-2.5 py-1.5 rounded-xl border border-silver-300/15">
+          <span class="text-silver-400 text-[11px]">النهاية:</span>
+          <span id="headerEndDate" class="font-bold text-sky-400">—</span>
+        </div>
+
+        <!-- الإنجاز الكلي -->
+        <div class="hidden lg:flex items-center gap-2 bg-navy-800/90 px-2.5 py-1.5 rounded-xl border border-silver-300/15 min-w-[140px]">
+          <span class="text-silver-400 text-[11px]">الإنجاز:</span>
+          <div class="flex-1 h-2 bg-navy-950 rounded-full overflow-hidden">
+            <div id="headerProgressBar" class="h-full bg-gradient-to-l from-emerald-400 to-sky-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="headerProgressText" class="font-bold text-emerald-400 text-[11px]">0%</span>
+        </div>
+
+        <!-- تصدير PDF -->
+        <button id="exportPdfBtn" type="button" title="تصدير الخطة بصيغة PDF"
+          class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 font-bold transition flex items-center gap-1">
+          <span>📄</span>
+          <span class="hidden sm:inline">PDF</span>
+        </button>
+
+        <!-- تصدير Excel -->
+        <button id="exportExcelBtn" type="button" title="تصدير شيت إكسيل بالإنجاز"
+          class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 font-bold transition flex items-center gap-1">
+          <span>📊</span>
+          <span class="hidden sm:inline">إكسيل</span>
+        </button>
+
+        <!-- زر ملء الشاشة Full Screen -->
+        <button id="fullscreenBtn" type="button" title="وضع ملء الشاشة"
+          class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-200 font-bold transition flex items-center gap-1">
+          <span id="fullscreenIcon">⛶</span>
+          <span id="fullscreenText" class="hidden md:inline">ملء الشاشة</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- شريط التبويبات -->
+    <div class="w-full max-w-[1920px] mx-auto px-3 sm:px-5 flex items-center justify-between gap-2 border-t border-silver-300/10">
+      <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto py-2" role="tablist">
+        <button data-tab="matrix" class="tab-btn px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-sky-500/20 text-sky-300 border border-sky-400/30">
+          المصفوفة التفاعلية (3×3)
+        </button>
+        <button data-tab="overview" class="tab-btn px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap text-silver-400 hover:text-silver-100 hover:bg-navy-800 border border-transparent">
+          العرض الشامل (9×9 والشجري)
+        </button>
+        <button data-tab="schedule" class="tab-btn px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap text-silver-400 hover:text-silver-100 hover:bg-navy-800 border border-transparent">
+          الجدول الزمني والتفاصيل
+        </button>
+        <button data-tab="gantt" class="tab-btn px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap text-silver-400 hover:text-silver-100 hover:bg-navy-800 border border-transparent">
+          مخطط جانت وخطة التنفيذ
+        </button>
+      </nav>
+
+      <div class="hidden sm:flex items-center gap-2 text-xs text-silver-400">
+        <span id="headerStepCount" class="font-semibold text-sky-400">0 خطوة</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== القائمة الجانبية القابلة للطي (إدارة تعدد الخطط) ==================== -->
+  <div id="drawerBackdrop" class="no-print fixed inset-0 bg-black/65 backdrop-blur-xs z-40 hidden"></div>
+  <aside id="sideDrawer"
+    class="no-print fixed top-0 right-0 h-full w-96 max-w-[90vw] bg-navy-950 border-l border-silver-300/15 z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-4 border-b border-silver-300/15 flex items-center justify-between">
+      <div>
+        <h2 class="font-extrabold text-silver-100 text-base">إدارة الخطط المحفوظة</h2>
+        <p class="text-[11px] text-silver-400">اعمل على أكثر من خطة واستدعِها وعدّلها في أي وقت</p>
+      </div>
+      <button id="closeDrawerBtn" type="button" class="p-2 rounded-lg hover:bg-navy-800 text-silver-400 hover:text-white">✕</button>
+    </div>
+
+    <!-- أزرار التحكم بالخطة الحالية -->
+    <div class="p-3 border-b border-silver-300/10 grid grid-cols-2 gap-2">
+      <button id="newPlanBtn" type="button"
+        class="py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-navy-950 font-extrabold text-xs transition flex items-center justify-center gap-1">
+        <span>＋</span> خطة جديدة
+      </button>
+      <button id="savePlanBtn" type="button"
+        class="py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 font-bold text-xs transition flex items-center justify-center gap-1">
+        <span>💾</span> حفظ التعديلات
+      </button>
+      <button id="saveAsCopyBtn" type="button"
+        class="py-2 px-3 rounded-xl bg-navy-800 hover:bg-navy-700 border border-silver-300/15 text-silver-200 font-semibold text-xs transition">
+        📑 حفظ كنسخة جديدة
+      </button>
+      <button id="loadSamplePlanBtn" type="button"
+        class="py-2 px-3 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/30 text-violet-200 font-bold text-xs transition">
+        ✨ خطة تجريبية (3 مستويات)
+      </button>
+    </div>
+
+    <!-- قائمة الخطط المحفوظة -->
+    <div class="flex-1 overflow-y-auto p-3 space-y-2.5" id="savedPlansList"></div>
+
+    <!-- النسخ الاحتياطي JSON -->
+    <div class="p-3 border-t border-silver-300/15 space-y-2 bg-navy-900/50">
+      <div class="grid grid-cols-2 gap-2">
+        <button id="exportJsonBtn" type="button"
+          class="py-2 px-3 rounded-xl bg-navy-800 hover:bg-navy-700 border border-silver-300/15 text-silver-200 font-semibold text-xs transition">
+          ⬇️ تصدير JSON
+        </button>
+        <label class="py-2 px-3 rounded-xl bg-navy-800 hover:bg-navy-700 border border-silver-300/15 text-silver-200 font-semibold text-xs transition text-center cursor-pointer">
+          ⬆️ استيراد JSON
+          <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+        </label>
+      </div>
+      <p class="text-center text-[10px] text-silver-500">جميع الخطط محفوظة محلياً في متصفحك (LocalStorage)</p>
+    </div>
+  </aside>
+
+  <!-- ==================== المحتوى الرئيسي ==================== -->
+  <main class="no-print flex-1 w-full max-w-[1920px] mx-auto px-3 sm:px-5 py-4">
+
+    <!-- ========== التبويب 1: المصفوفة التفاعلية (3×3) + اللوحة الجانبية الذكية ========== -->
+    <section id="tab-matrix" class="tab-panel">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- قسم المصفوفة 3×3 (7 أعمدة) -->
+        <div class="lg:col-span-7 metallic-card rounded-2xl p-3 sm:p-5">
+          <!-- شريط مسار التنقل (Breadcrumbs) -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-silver-300/15">
+            <div id="matrixBreadcrumb" class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold"></div>
+            <span id="currentLevelBadge" class="px-2.5 py-1 rounded-lg bg-navy-950 border border-silver-300/15 text-[11px] font-bold text-sky-300">
+              المستوى 1
+            </span>
+          </div>
+
+          <!-- شبكة 3×3 -->
+          <div id="matrix3x3Container" class="w-full"></div>
+
+          <!-- تلميح أسفل المصفوفة -->
+          <div class="mt-4 pt-3 border-t border-silver-300/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-silver-400">
+            <span>اضغط على أي مربع لتعديله، أو اضغط <b>تفصيل</b> للانتقال للمستوى التالي (حتى 3 مستويات).</span>
+            <span id="matrixLevelStats" class="text-sky-400 font-semibold"></span>
+          </div>
+        </div>
+
+        <!-- اللوحة الجانبية الذكية للخطوات المرتبطة بالمستوى الحالي (5 أعمدة) -->
+        <div class="lg:col-span-5 metallic-card rounded-2xl p-3 sm:p-4 lg:sticky lg:top-[124px] max-h-[calc(100vh-140px)] flex flex-col">
+          <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-silver-300/15">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-silver-100">الخطوات في هذا المستوى</h2>
+              <p class="text-[11px] text-silver-400">تعديل سريع للوزن، الإنجاز، المدة، والتوالي/التوازي</p>
+            </div>
+            <span id="sidePanelCount" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-navy-950 text-sky-300 border border-silver-300/15">0</span>
+          </div>
+          <div id="smartSideList" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========== التبويب 2: العرض الشامل (9×9 والشجري) ========== -->
+    <section id="tab-overview" class="tab-panel hidden space-y-4">
+      <div class="metallic-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-silver-300/15">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-silver-100">العرض الشامل للهيكل الهرمي</h2>
+            <p class="text-xs text-silver-400">استعرض مصفوفة 9×9 (مع مؤشرات المستوى 3) أو الشجرة الهرمية الكاملة للمستويات الثلاثة</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-navy-950 p-1 border border-silver-300/15">
+            <button id="overviewTreeBtn" type="button"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-sky-500 text-navy-950">
+              العرض الشجري (3 مستويات)
+            </button>
+            <button id="overview9x9Btn" type="button"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-silver-400 hover:text-silver-100">
+              مصفوفة 9×9
+            </button>
+          </div>
+        </div>
+
+        <div id="overviewContainer"></div>
+      </div>
+    </section>
+
+    <!-- ========== التبويب 3: الجدول الزمني والتفاصيل ========== -->
+    <section id="tab-schedule" class="tab-panel hidden space-y-4">
+      <div class="metallic-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-silver-300/15">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-silver-100">الجدول الزمني الكامل وتفاصيل الخطوات</h2>
+            <p class="text-xs text-silver-400">تعديل مباشر للوزن، الإنجاز %، المدة، والارتباط (توالي/توازي) مع حساب فوري للتواريخ</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="scheduleLevelFilter"
+              class="bg-navy-950 border border-silver-300/20 rounded-xl px-3 py-1.5 text-xs font-bold text-silver-200 focus:outline-none focus:border-sky-400">
+              <option value="all">جميع المستويات (1 و 2 و 3)</option>
+              <option value="1">المستوى 1 فقط</option>
+              <option value="2">المستوى 2 فقط</option>
+              <option value="3">المستوى 3 فقط</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="fullScheduleTableContainer" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- ========== التبويب 4: مخطط جانت وخطة التنفيذ ========== -->
+    <section id="tab-gantt" class="tab-panel hidden space-y-4">
+      <!-- بطاقات مؤشرات الأداء (KPIs) -->
+      <div id="ganttKpiContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+      <!-- مخطط جانت -->
+      <div class="metallic-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-silver-300/15">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-silver-100">مخطط جانت الزمني (Gantt Chart)</h2>
+            <p class="text-xs text-silver-400">مرتب زمنياً لجميع الخطوات النشطة مع تمييز لوني للمستويات وشريط الإنجاز الداخلي</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-sky-500"></span> المستوى 1</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-violet-500"></span> المستوى 2</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-teal-500"></span> المستوى 3</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-400"></span> نسبة الإنجاز</span>
+          </div>
+        </div>
+        <div id="ganttChartContainer" class="overflow-x-auto pb-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== حاوية قالب PDF المخفية ==================== -->
+  <div id="pdfPrintArea" class="hidden bg-white text-slate-900 p-6" dir="rtl" style="font-family: 'Cairo', sans-serif;"></div>
+
+  <!-- ==================== نافذة تعديل الهدف / الخطوة (Modal) ==================== -->
+  <div id="editModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-xs p-3">
+    <div class="metallic-card rounded-2xl w-full max-w-lg p-5 border border-silver-300/20 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-silver-300/15">
+        <h3 id="editModalTitle" class="text-base sm:text-lg font-extrabold text-silver-100">تعديل الخطوة</h3>
+        <button id="closeEditModalBtn" type="button" class="p-1.5 rounded-lg hover:bg-navy-800 text-silver-400 hover:text-white">✕</button>
+      </div>
+
+      <form id="editModalForm" class="space-y-4">
+        <input type="hidden" id="editNodeId" />
+
+        <div>
+          <label for="editTitleInput" class="block text-xs font-bold text-silver-300 mb-1.5">العنوان / اسم الخطوة</label>
+          <input id="editTitleInput" type="text" placeholder="اكتب هنا... (اتركه فارغاً لتجاهل هذا المربع)"
+            class="w-full bg-navy-950 border border-silver-300/20 rounded-xl px-3.5 py-2.5 text-sm text-silver-100 focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div id="stepFieldsGroup" class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="editWeightInput" class="block text-xs font-bold text-silver-300 mb-1.5">الوزن (نقاط الأهمية)</label>
+              <input id="editWeightInput" type="number" min="1" max="1000" step="1"
+                class="w-full bg-navy-950 border border-silver-300/20 rounded-xl px-3.5 py-2 text-sm text-silver-100 focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label for="editDurationInput" class="block text-xs font-bold text-silver-300 mb-1.5">المدة (بالأيام)</label>
+              <input id="editDurationInput" type="number" min="1" max="3650" step="1"
+                class="w-full bg-navy-950 border border-silver-300/20 rounded-xl px-3.5 py-2 text-sm text-silver-100 focus:outline-none focus:border-sky-400" />
+            </div>
+          </div>
+
+          <!-- نسبة الإنجاز اليدوية (تُقفل تلقائياً إذا كان للخطوة أبناء ممتلئون) -->
+          <div id="progressFieldWrapper">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="editProgressInput" class="text-xs font-bold text-silver-300">نسبة الإنجاز (%)</label>
+              <span id="editProgressValueLabel" class="text-xs font-extrabold text-emerald-400">0%</span>
+            </div>
+            <input id="editProgressInput" type="range" min="0" max="100" step="5" class="w-full accent-emerald-500 cursor-pointer" />
+            <p id="autoProgressHint" class="hidden text-[11px] text-amber-300 mt-1">
+              يتم احتساب نسبة الإنجاز تلقائياً من الخطوات الفرعية الموجودة داخل هذه الخطوة.
+            </p>
+          </div>
+
+          <!-- الارتباط بخطوة سابقة -->
+          <div>
+            <label for="editPredecessorSelect" class="block text-xs font-bold text-silver-300 mb-1.5">الارتباط بخطوة سابقة (اختياري)</label>
+            <select id="editPredecessorSelect"
+              class="w-full bg-navy-950 border border-silver-300/20 rounded-xl px-3.5 py-2.5 text-sm text-silver-100 focus:outline-none focus:border-sky-400">
+              <option value="">— بدون ارتباط —</option>
+            </select>
+          </div>
+
+          <!-- نوع العلاقة -->
+          <div id="relationTypeGroup">
+            <label class="block text-xs font-bold text-silver-300 mb-1.5">نوع العلاقة مع الخطوة السابقة</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 p-2.5 rounded-xl bg-navy-950 border border-silver-300/15 cursor-pointer hover:border-sky-400/50">
+                <input type="radio" name="editRelationType" value="sequential" class="accent-sky-500" checked />
+                <div>
+                  <div class="text-xs font-bold text-silver-100">توالي (Finish-to-Start)</div>
+                  <div class="text-[10px] text-silver-400">تبدأ بعد انتهاء السابقة</div>
+                </div>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl bg-navy-950 border border-silver-300/15 cursor-pointer hover:border-violet-400/50">
+                <input type="radio" name="editRelationType" value="parallel" class="accent-violet-500" />
+                <div>
+                  <div class="text-xs font-bold text-silver-100">توازي (Start-to-Start)</div>
+                  <div class="text-[10px] text-silver-400">تبدأ مع بداية السابقة</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- تاريخ بداية مخصص -->
+          <div id="customStartGroup">
+            <label for="editCustomStartInput" class="block text-xs font-bold text-silver-300 mb-1.5">تاريخ بداية مخصص (اختياري)</label>
+            <input id="editCustomStartInput" type="date"
+              class="w-full bg-navy-950 border border-silver-300/20 rounded-xl px-3.5 py-2 text-sm text-silver-100 focus:outline-none focus:border-sky-400" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-silver-300/15">
+          <button id="clearCellBtn" type="button"
+            class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold transition">
+            تفريغ المربع
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="cancelEditModalBtn" type="button"
+              class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-silver-300 text-xs font-bold transition">
+              إلغاء
+            </button>
+            <button type="submit"
+              class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-navy-950 text-xs font-extrabold transition">
+              حفظ التعديلات
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة إدخال نص مخصصة (بديل prompt) ==================== -->
+  <div id="inputModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-xs p-3">
+    <div class="metallic-card rounded-2xl w-full max-w-sm p-5 border border-silver-300/20 shadow-2xl">
+      <h3 id="inputModalTitle" class="text-base font-extrabold text-silver-100 mb-2">إدخال اسم الخطة</h3>
+      <p id="inputModalDesc" class="text-xs text-silver-400 mb-3"></p>
+      <input id="inputModalField" type="text"
+        class="w-full bg-navy-950 border border-silver-300/20 rounded-xl px-3.5 py-2.5 text-sm text-silver-100 focus:outline-none focus:border-sky-400 mb-4" />
+      <div class="flex items-center justify-end gap-2">
+        <button id="inputCancelBtn" type="button"
+          class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-silver-300 text-xs font-bold transition">إلغاء</button>
+        <button id="inputOkBtn" type="button"
+          class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-navy-950 text-xs font-extrabold transition">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة التأكيد المخصصة (بديل confirm) ==================== -->
+  <div id="confirmModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-xs p-3">
+    <div class="metallic-card rounded-2xl w-full max-w-sm p-5 border border-silver-300/20 shadow-2xl">
+      <h3 id="confirmModalTitle" class="text-base font-extrabold text-silver-100 mb-2">تأكيد الإجراء</h3>
+      <p id="confirmModalMessage" class="text-xs sm:text-sm text-silver-300 mb-5 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirmCancelBtn" type="button"
+          class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-silver-300 text-xs font-bold transition">إلغاء</button>
+        <button id="confirmOkBtn" type="button"
+          class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== حاوية الإشعارات (Toasts) ==================== -->
+  <div id="toastContainer" class="no-print fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm"></div>
+
+  <!-- ==================== المنطق البرمجي الكامل ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const PLANS_STORAGE_KEY = 'mandala_3level_plans_v2';
+      const ACTIVE_PLAN_KEY = 'mandala_3level_active_id_v2';
+
+      // ألوان مميزة للمجموعات الثمانية في المستوى الأول
+      const GROUP_COLORS = [
+        { border: '#38bdf8', bg: 'rgba(56, 189, 248, 0.13)', text: '#7dd3fc' },
+        { border: '#a78bfa', bg: 'rgba(167, 139, 250, 0.13)', text: '#c4b5fd' },
+        { border: '#34d399', bg: 'rgba(52, 211, 153, 0.13)', text: '#6ee7b7' },
+        { border: '#fbbf24', bg: 'rgba(251, 191, 36, 0.13)', text: '#fcd34d' },
+        { border: '#f472b6', bg: 'rgba(244, 114, 182, 0.13)', text: '#f9a8d4' },
+        { border: '#fb923c', bg: 'rgba(251, 146, 60, 0.13)', text: '#fdba74' },
+        { border: '#2dd4bf', bg: 'rgba(45, 212, 191, 0.13)', text: '#5eead4' },
+        { border: '#818cf8', bg: 'rgba(129, 140, 248, 0.13)', text: '#a5b4fc' },
+      ];
+
+      // ==================== دوال التواريخ والمساعدة ====================
+      function getTodayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function parseDateUTC(str) {
+        if (!str) return null;
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d));
+      }
+
+      function formatDateUTC(dt) {
+        return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+      }
+
+      function addDays(dateStr, days) {
+        const dt = parseDateUTC(dateStr);
+        if (!dt) return getTodayStr();
+        dt.setUTCDate(dt.getUTCDate() + Math.max(0, Number(days) || 0));
+        return formatDateUTC(dt);
+      }
+
+      function diffDays(startStr, endStr) {
+        const s = parseDateUTC(startStr);
+        const e = parseDateUTC(endStr);
+        if (!s || !e) return 0;
+        return Math.round((e - s) / 86400000);
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function getLevelOfId(id) {
+        if (!id || id === 'goal') return 0;
+        return id.split('.').length;
+      }
+
+      function getParentId(id) {
+        if (!id || id === 'goal') return null;
+        const parts = id.split('.');
+        if (parts.length <= 1) return null;
+        parts.pop();
+        return parts.join('.');
+      }
+
+      function getChildIds(parentId) {
+        const list = [];
+        for (let i = 1; i <= 8; i++) {
+          list.push(parentId ? `${parentId}.${i}` : `${i}`);
+        }
+        return list;
+      }
+
+      function getGroupColor(id) {
+        const rootIdx = Number(String(id).split('.')[0]) - 1;
+        return GROUP_COLORS[Math.max(0, Math.min(7, rootIdx))] || GROUP_COLORS[0];
+      }
+
+      // ==================== إنشاء خطة فارغة وخطة تجريبية (3 مستويات) ====================
+      function createEmptyPlan(name = 'خطة جديدة') {
+        return {
+          id: 'plan_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          name,
+          goalTitle: '',
+          startDate: getTodayStr(),
+          updatedAt: new Date().toISOString(),
+          nodes: {},
+        };
+      }
+
+      function createSample3LevelPlan() {
+        const plan = createEmptyPlan('خطة إطلاق متجر إلكتروني (3 مستويات)');
+        plan.goalTitle = 'إطلاق متجر إلكتروني متكامل وتحقيق أول 500 طلب';
+        plan.startDate = getTodayStr();
+        const n = plan.nodes;
+
+        // المستوى 1
+        n['1'] = { id: '1', level: 1, parentId: null, title: 'دراسة السوق والمنتجات', weight: 25, duration: 10, predecessorId: '', relationType: 'sequential', customStartDate: '', progress: 0 };
+        n['2'] = { id: '2', level: 1, parentId: null, title: 'تطوير المتجر والهوية', weight: 35, duration: 15, predecessorId: '1', relationType: 'sequential', customStartDate: '', progress: 0 };
+        n['3'] = { id: '3', level: 1, parentId: null, title: 'التسويق والإطلاق الرسمي', weight: 40, duration: 14, predecessorId: '2', relationType: 'sequential', customStartDate: '', progress: 0 };
+
+        // المستوى 2 تحت (1)
+        n['1.1'] = { id: '1.1', level: 2, parentId: '1', title: 'تحليل المنافسين والفئة المستهدفة', weight: 50, duration: 5, predecessorId: '', relationType: 'sequential', customStartDate: '', progress: 0 };
+        n['1.2'] = { id: '1.2', level: 2, parentId: '1', title: 'اختيار الموردين وتسعير المنتجات', weight: 50, duration: 6, predecessorId: '1.1', relationType: 'sequential', customStartDate: '', progress: 0 };
+
+        // المستوى 3 تحت (1.1)
+        n['1.1.1'] = { id: '1.1.1', level: 3, parentId: '1.1', title: 'حصر أهم 5 منافسين محليين', weight: 40, duration: 2, predecessorId: '', relationType: 'sequential', customStartDate: '', progress: 100 };
+        n['1.1.2'] = { id: '1.1.2', level: 3, parentId: '1.1', title: 'دراسة نقاط القوة والضعف والأسعار', weight: 60, duration: 3, predecessorId: '1.1.1', relationType: 'sequential', customStartDate: '', progress: 100 };
+
+        // المستوى 3 تحت (1.2)
+        n['1.2.1'] = { id: '1.2.1', level: 3, parentId: '1.2', title: 'التواصل مع 10 موردين وطلب عينات', weight: 50, duration: 4, predecessorId: '1.1.2', relationType: 'sequential', customStartDate: '', progress: 80 };
+        n['1.2.2'] = { id: '1.2.2', level: 3, parentId: '1.2', title: 'توقيع عقود التوريد وتحديد هامش الربح', weight: 50, duration: 3, predecessorId: '1.2.1', relationType: 'parallel', customStartDate: '', progress: 40 };
+
+        // المستوى 2 تحت (2)
+        n['2.1'] = { id: '2.1', level: 2, parentId: '2', title: 'الهوية البصرية وتصميم الواجهة', weight: 40, duration: 6, predecessorId: '1.2.2', relationType: 'sequential', customStartDate: '', progress: 0 };
+        n['2.2'] = { id: '2.2', level: 2, parentId: '2', title: 'البرمجة وربط الدفع والشحن', weight: 60, duration: 10, predecessorId: '2.1', relationType: 'parallel', customStartDate: '', progress: 0 };
+
+        // المستوى 3 تحت (2.1)
+        n['2.1.1'] = { id: '2.1.1', level: 3, parentId: '2.1', title: 'تصميم الشعار والألوان والخطوط', weight: 50, duration: 3, predecessorId: '1.2.2', relationType: 'sequential', customStartDate: '', progress: 100 };
+        n['2.1.2'] = { id: '2.1.2', level: 3, parentId: '2.1', title: 'تصميم صفحات المتجر وتجربة المستخدم', weight: 50, duration: 4, predecessorId: '2.1.1', relationType: 'sequential', customStartDate: '', progress: 50 };
+
+        // المستوى 3 تحت (2.2)
+        n['2.2.1'] = { id: '2.2.1', level: 3, parentId: '2.2', title: 'تجهيز قاعدة البيانات ولوحة التحكم', weight: 60, duration: 6, predecessorId: '2.1.1', relationType: 'parallel', customStartDate: '', progress: 30 };
+        n['2.2.2'] = { id: '2.2.2', level: 3, parentId: '2.2', title: 'تفعيل بوابات الدفع الإلكتروني وشركات الشحن', weight: 40, duration: 4, predecessorId: '2.2.1', relationType: 'sequential', customStartDate: '', progress: 0 };
+
+        // المستوى 2 تحت (3)
+        n['3.1'] = { id: '3.1', level: 2, parentId: '3', title: 'إنتاج المحتوى والحملات الإعلانية', weight: 100, duration: 10, predecessorId: '2.2.2', relationType: 'sequential', customStartDate: '', progress: 0 };
+        n['3.1.1'] = { id: '3.1.1', level: 3, parentId: '3.1', title: 'تصوير المنتجات وإعداد فيديوهات قصيرة', weight: 50, duration: 5, predecessorId: '2.2.2', relationType: 'sequential', customStartDate: '', progress: 0 };
+        n['3.1.2'] = { id: '3.1.2', level: 3, parentId: '3.1', title: 'إطلاق إعلانات ممولة والتعاون مع مؤثرين', weight: 50, duration: 7, predecessorId: '3.1.1', relationType: 'parallel', customStartDate: '', progress: 0 };
+
+        return plan;
+      }
+
+      // ==================== إدارة تعدد الخطط في LocalStorage ====================
+      let plans = [];
+      let activePlanId = null;
+      let currentTab = 'matrix';
+      let focusedParentId = null; // null = الهدف الرئيسي (يعرض المستوى 1)، "1" = يعرض المستوى 2، "1.1" = يعرض المستوى 3
+      let overviewMode = 'tree'; // 'tree' | '9x9'
+      let collapsedTreeNodes = new Set();
+      let computed = null;
+
+      function getActivePlan() {
+        return plans.find((p) => p.id === activePlanId) || plans[0];
+      }
+
+      function loadAllPlans() {
+        try {
+          const raw = localStorage.getItem(PLANS_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              plans = parsed;
+              const savedActive = localStorage.getItem(ACTIVE_PLAN_KEY);
+              activePlanId = plans.some((p) => p.id === savedActive) ? savedActive : plans[0].id;
+              return;
+            }
+          }
+        } catch (e) {
+          console.error('Error loading plans:', e);
+        }
+        const sample = createSample3LevelPlan();
+        plans = [sample];
+        activePlanId = sample.id;
+        persistPlans();
+      }
+
+      function persistPlans() {
+        try {
+          const active = getActivePlan();
+          if (active) active.updatedAt = new Date().toISOString();
+          localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(plans));
+          localStorage.setItem(ACTIVE_PLAN_KEY, activePlanId);
+          const badge = document.getElementById('autoSaveBadge');
+          if (badge) {
+            badge.textContent = '● محفوظ تلقائياً';
+          }
+        } catch (e) {
+          console.error('Error saving plans:', e);
+        }
+      }
+
+      // ==================== محرك الحسابات الهرمي (3 مستويات) ====================
+      function getActiveNodesMap(plan) {
+        const map = new Map();
+        const nodes = plan.nodes || {};
+        // نتحقق من أن العقدة غير فارغة وأن آباءها غير فارغين
+        Object.keys(nodes).forEach((id) => {
+          const node = nodes[id];
+          if (!node || !node.title || !node.title.trim()) return;
+          const pId = getParentId(id);
+          if (pId) {
+            const pNode = nodes[pId];
+            if (!pNode || !pNode.title || !pNode.title.trim()) return;
+            const gpId = getParentId(pId);
+            if (gpId) {
+              const gpNode = nodes[gpId];
+              if (!gpNode || !gpNode.title || !gpNode.title.trim()) return;
+            }
+          }
+          map.set(id, node);
+        });
+        return map;
+      }
+
+      function wouldCreateCycle(plan, nodeId, targetPredId) {
+        if (!targetPredId) return false;
+        if (nodeId === targetPredId) return true;
+        const activeMap = getActiveNodesMap(plan);
+        const visited = new Set();
+        let curr = targetPredId;
+        while (curr) {
+          if (curr === nodeId) return true;
+          if (visited.has(curr)) break;
+          visited.add(curr);
+          const n = activeMap.get(curr);
+          curr = n ? n.predecessorId : '';
+        }
+        return false;
+      }
+
+      function computePlan(plan) {
+        const projectStart = plan.startDate || getTodayStr();
+        const activeMap = getActiveNodesMap(plan);
+        const rawSchedule = new Map(); // id -> { startDate, endDate, duration }
+        const visiting = new Set();
+
+        function resolveDates(id) {
+          if (rawSchedule.has(id)) return rawSchedule.get(id);
+          const node = activeMap.get(id);
+          if (!node) return { startDate: projectStart, endDate: projectStart, duration: 0 };
+
+          if (visiting.has(id)) {
+            const d = Math.max(1, Number(node.duration) || 1);
+            return { startDate: projectStart, endDate: addDays(projectStart, d), duration: d };
+          }
+          visiting.add(id);
+
+          let start = projectStart;
+          const dur = Math.max(1, Number(node.duration) || 1);
+
+          if (node.predecessorId && activeMap.has(node.predecessorId)) {
+            const pred = resolveDates(node.predecessorId);
+            start = node.relationType === 'parallel' ? pred.startDate : pred.endDate;
+          } else if (node.customStartDate) {
+            start = node.customStartDate;
+          } else if (node.parentId && activeMap.has(node.parentId)) {
+            const parentDates = resolveDates(node.parentId);
+            start = parentDates.startDate;
+          }
+
+          const end = addDays(start, dur);
+          const res = { startDate: start, endDate: end, duration: dur };
+          rawSchedule.set(id, res);
+          visiting.delete(id);
+          return res;
+        }
+
+        activeMap.forEach((_, id) => resolveDates(id));
+
+        // حساب الأبناء النشطين والأوزان والإنجاز التراكمي من الأسفل للأعلى (L3 -> L2 -> L1 -> Goal)
+        const metrics = new Map(); // id -> { localPct, globalPct, progressPct, activeChildrenCount, hasChildren, summaryStart, summaryEnd, summaryDuration }
+
+        function getActiveChildren(parentId) {
+          return getChildIds(parentId).filter((cid) => activeMap.has(cid));
+        }
+
+        // دالة تعود بنسبة الإنجاز والنطاق الزمني لكل عقدة
+        function processSubtree(parentId, parentGlobalPct) {
+          const childIds = getActiveChildren(parentId);
+          const totalWeight = childIds.reduce((sum, cid) => sum + (Number(activeMap.get(cid).weight) || 1), 0);
+
+          let weightedProgressSum = 0;
+          let minStart = null;
+          let maxEnd = null;
+
+          childIds.forEach((cid) => {
+            const node = activeMap.get(cid);
+            const localPct = totalWeight > 0 ? ((Number(node.weight) || 1) / totalWeight) * 100 : 0;
+            const globalPct = (parentGlobalPct * localPct) / 100;
+
+            const grandChildren = getActiveChildren(cid);
+            const ownDates = rawSchedule.get(cid);
+
+            let nodeProgress = Math.max(0, Math.min(100, Number(node.progress) || 0));
+            let sStart = ownDates.startDate;
+            let sEnd = ownDates.endDate;
+
+            if (grandChildren.length > 0) {
+              const subRes = processSubtree(cid, globalPct);
+              nodeProgress = subRes.progressPct;
+              if (subRes.minStart) sStart = subRes.minStart;
+              if (subRes.maxEnd) sEnd = subRes.maxEnd;
+            }
+
+            if (!minStart || sStart < minStart) minStart = sStart;
+            if (!maxEnd || sEnd > maxEnd) maxEnd = sEnd;
+
+            weightedProgressSum += (localPct * nodeProgress) / 100;
+
+            metrics.set(cid, {
+              localPct,
+              globalPct,
+              progressPct: nodeProgress,
+              activeChildrenCount: grandChildren.length,
+              hasChildren: grandChildren.length > 0,
+              summaryStart: sStart,
+              summaryEnd: sEnd,
+              summaryDuration: Math.max(1, diffDays(sStart, sEnd)),
+            });
+          });
+
+          return {
+            progressPct: weightedProgressSum,
+            minStart,
+            maxEnd,
+            count: childIds.length,
+          };
+        }
+
+        const rootRes = processSubtree(null, 100);
+        const projectEnd = rootRes.maxEnd && rootRes.maxEnd > projectStart ? rootRes.maxEnd : projectStart;
+        const totalDuration = Math.max(0, diffDays(projectStart, projectEnd));
+
+        // إحصائيات حسب المستوى
+        let countL1 = 0, countL2 = 0, countL3 = 0;
+        activeMap.forEach((n) => {
+          if (n.level === 1) countL1++;
+          else if (n.level === 2) countL2++;
+          else if (n.level === 3) countL3++;
+        });
+
+        return {
+          projectStart,
+          projectEnd,
+          totalDuration,
+          overallProgress: rootRes.progressPct,
+          activeMap,
+          rawSchedule,
+          metrics,
+          counts: { total: activeMap.size, l1: countL1, l2: countL2, l3: countL3 },
+        };
+      }
+
+      // ==================== إشعارات ونوافذ منبثقة مخصصة ====================
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const styles = {
+          info: 'bg-navy-800 border-sky-400/40 text-sky-200',
+          success: 'bg-navy-800 border-emerald-400/40 text-emerald-200',
+          error: 'bg-navy-800 border-rose-400/50 text-rose-200',
+        };
+        const el = document.createElement('div');
+        el.className = `px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${styles[type] || styles.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      }
+
+      let confirmCb = null;
+      function openConfirmModal(title, message, onConfirm) {
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMessage').textContent = message;
+        confirmCb = onConfirm;
+        const m = document.getElementById('confirmModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+      function closeConfirmModal() {
+        const m = document.getElementById('confirmModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        confirmCb = null;
+      }
+
+      let inputCb = null;
+      function openInputModal(title, desc, defaultVal, onOk) {
+        document.getElementById('inputModalTitle').textContent = title;
+        document.getElementById('inputModalDesc').textContent = desc;
+        const field = document.getElementById('inputModalField');
+        field.value = defaultVal || '';
+        inputCb = onOk;
+        const m = document.getElementById('inputModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        setTimeout(() => { field.focus(); field.select(); }, 50);
+      }
+      function closeInputModal() {
+        const m = document.getElementById('inputModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        inputCb = null;
+      }
+
+      // ==================== نافذة تعديل الهدف / الخطوة ====================
+      function openEditModal(nodeId) {
+        const plan = getActivePlan();
+        const modal = document.getElementById('editModal');
+        const titleEl = document.getElementById('editModalTitle');
+        const titleInput = document.getElementById('editTitleInput');
+        const stepGroup = document.getElementById('stepFieldsGroup');
+        const clearBtn = document.getElementById('clearCellBtn');
+
+        document.getElementById('editNodeId').value = nodeId;
+
+        if (nodeId === 'goal') {
+          titleEl.textContent = 'تعديل الهدف الرئيسي';
+          titleInput.value = plan.goalTitle || '';
+          stepGroup.classList.add('hidden');
+          clearBtn.classList.add('hidden');
+        } else {
+          stepGroup.classList.remove('hidden');
+          clearBtn.classList.remove('hidden');
+
+          const level = getLevelOfId(nodeId);
+          const existing = plan.nodes[nodeId] || {
+            id: nodeId,
+            level,
+            parentId: getParentId(nodeId),
+            title: '',
+            weight: 10,
+            duration: 3,
+            predecessorId: '',
+            relationType: 'sequential',
+            customStartDate: '',
+            progress: 0,
+          };
+
+          titleEl.textContent = `تعديل الخطوة [${nodeId}] - المستوى ${level}`;
+          titleInput.value = existing.title || '';
+          document.getElementById('editWeightInput').value = existing.weight || 10;
+          document.getElementById('editDurationInput').value = existing.duration || 3;
+          document.getElementById('editCustomStartInput').value = existing.customStartDate || '';
+
+          const mInfo = computed.metrics.get(nodeId);
+          const hasChildren = mInfo && mInfo.hasChildren;
+          const progInput = document.getElementById('editProgressInput');
+          const progLabel = document.getElementById('editProgressValueLabel');
+          const autoHint = document.getElementById('autoProgressHint');
+
+          const displayProg = hasChildren ? Math.round(mInfo.progressPct) : Math.round(existing.progress || 0);
+          progInput.value = displayProg;
+          progLabel.textContent = `${displayProg}%`;
+          progInput.disabled = Boolean(hasChildren);
+          autoHint.classList.toggle('hidden', !hasChildren);
+
+          // قائمة الارتباط
+          const predSelect = document.getElementById('editPredecessorSelect');
+          predSelect.innerHTML = '<option value="">— بدون ارتباط —</option>';
+          Array.from(computed.activeMap.values())
+            .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
+            .forEach((other) => {
+              if (other.id === nodeId) return;
+              const opt = document.createElement('option');
+              opt.value = other.id;
+              opt.textContent = `[${other.id}] (م${other.level}) ${other.title}`;
+              if (existing.predecessorId === other.id) opt.selected = true;
+              predSelect.appendChild(opt);
+            });
+
+          document.querySelectorAll('input[name="editRelationType"]').forEach((r) => {
+            r.checked = r.value === (existing.relationType || 'sequential');
+          });
+          togglePredecessorFields();
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => titleInput.focus(), 50);
+      }
+
+      function togglePredecessorFields() {
+        const hasPred = Boolean(document.getElementById('editPredecessorSelect').value);
+        document.getElementById('relationTypeGroup').classList.toggle('hidden', !hasPred);
+        document.getElementById('customStartGroup').classList.toggle('hidden', hasPred);
+      }
+
+      function closeEditModal() {
+        const modal = document.getElementById('editModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // ==================== رسم التبويب 1: المصفوفة 3×3 واللوحة الجانبية ====================
+      function renderMatrix3x3() {
+        const plan = getActivePlan();
+        const container = document.getElementById('matrix3x3Container');
+        const breadcrumb = document.getElementById('matrixBreadcrumb');
+        const levelBadge = document.getElementById('currentLevelBadge');
+        const statsEl = document.getElementById('matrixLevelStats');
+
+        // التحقق من أن focusedParentId لا يزال موجوداً
+        if (focusedParentId && !computed.activeMap.has(focusedParentId)) {
+          focusedParentId = getParentId(focusedParentId);
+          if (focusedParentId && !computed.activeMap.has(focusedParentId)) focusedParentId = null;
+        }
+
+        const displayLevel = focusedParentId ? getLevelOfId(focusedParentId) + 1 : 1;
+        levelBadge.textContent = `المستوى ${displayLevel} من 3`;
+
+        // بناء شريط مسار التنقل (Breadcrumbs)
+        let bcHtml = `<button type="button" data-nav-parent="" class="px-2 py-1 rounded-lg ${!focusedParentId ? 'bg-sky-500/20 text-sky-300' : 'bg-navy-800 text-silver-300 hover:text-white'} transition">الهدف الرئيسي</button>`;
+        if (focusedParentId) {
+          const parts = focusedParentId.split('.');
+          let acc = '';
+          parts.forEach((p, idx) => {
+            acc = acc ? `${acc}.${p}` : p;
+            const n = plan.nodes[acc];
+            const isLast = idx === parts.length - 1;
+            bcHtml += `<span class="text-silver-500">‹</span>`;
+            bcHtml += `<button type="button" data-nav-parent="${acc}" class="px-2 py-1 rounded-lg ${isLast ? 'bg-sky-500/20 text-sky-300' : 'bg-navy-800 text-silver-300 hover:text-white'} transition truncate max-w-[160px]">[${acc}] ${escapeHtml(n ? n.title : acc)}</button>`;
+          });
+        }
+        breadcrumb.innerHTML = bcHtml;
+        breadcrumb.querySelectorAll('[data-nav-parent]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            focusedParentId = btn.dataset.navParent || null;
+            renderMatrix3x3();
+            renderSmartSidePanel();
+          });
+        });
+
+        // بناء شبكة 3×3
+        const childIds = getChildIds(focusedParentId);
+        let filledCount = 0;
+        let html = '<div class="grid grid-cols-3 gap-2.5 sm:gap-3">';
+        let cIdx = 0;
+
+        for (let cell = 0; cell < 9; cell++) {
+          if (cell === 4) {
+            // المربع الأوسط
+            if (!focusedParentId) {
+              html += `
+                <div data-edit-id="goal"
+                  class="cursor-pointer min-h-[130px] sm:min-h-[155px] rounded-2xl p-3 flex flex-col items-center justify-center text-center bg-gradient-to-br from-sky-600/35 via-indigo-600/25 to-navy-800 border-2 border-sky-400/70 hover:border-sky-300 shadow-lg transition">
+                  <span class="text-[10px] font-bold text-sky-300 mb-1">الهدف الرئيسي (المستوى 0)</span>
+                  <div class="text-xs sm:text-base font-extrabold text-white leading-snug line-clamp-3">
+                    ${escapeHtml(plan.goalTitle) || '<span class="text-silver-400 font-normal">اضغط لكتابة الهدف...</span>'}
+                  </div>
+                  <div class="mt-2 text-[10px] font-bold text-emerald-300 bg-navy-950/70 px-2.5 py-0.5 rounded-full">
+                    الإنجاز الكلي: ${Math.round(computed.overallProgress)}%
+                  </div>
+                </div>
+              `;
+            } else {
+              const pNode = plan.nodes[focusedParentId];
+              const pMetrics = computed.metrics.get(focusedParentId);
+              const color = getGroupColor(focusedParentId);
+              html += `
+                <div data-edit-id="${focusedParentId}" style="border-color:${color.border}; background:${color.bg}"
+                  class="cursor-pointer min-h-[130px] sm:min-h-[155px] rounded-2xl p-3 border-2 flex flex-col items-center justify-center text-center shadow-lg transition">
+                  <span class="text-[10px] font-bold mb-1" style="color:${color.text}">[${focusedParentId}] المستوى ${pNode.level}</span>
+                  <div class="text-xs sm:text-base font-extrabold text-white leading-snug line-clamp-3">
+                    ${escapeHtml(pNode.title)}
+                  </div>
+                  ${pMetrics ? `<div class="mt-2 text-[10px] text-emerald-300 bg-navy-950/75 px-2.5 py-0.5 rounded-full font-bold">إنجاز: ${Math.round(pMetrics.progressPct)}% • وزن: ${Math.round(pMetrics.globalPct)}%</div>` : ''}
+                </div>
+              `;
+            }
+          } else {
+            const cid = childIds[cIdx];
+            const node = plan.nodes[cid];
+            const isFilled = Boolean(node && node.title && node.title.trim());
+            const color = getGroupColor(cid);
+
+            if (isFilled) {
+              filledCount++;
+              const mInfo = computed.metrics.get(cid);
+              const canDrill = displayLevel < 3;
+
+              html += `
+                <div style="border-color:${color.border}66; background:${color.bg}"
+                  class="min-h-[130px] sm:min-h-[155px] rounded-2xl p-2.5 border flex flex-col justify-between transition hover:brightness-110">
+                  <div class="flex items-center justify-between gap-1 text-[10px]">
+                    <span class="font-extrabold px-1.5 py-0.5 rounded bg-navy-950/75" style="color:${color.text}">[${cid}]</span>
+                    <span class="font-bold px-1.5 py-0.5 rounded bg-navy-950/75 text-emerald-300">${Math.round(mInfo.progressPct)}%</span>
+                  </div>
+
+                  <div data-edit-id="${cid}" class="cursor-pointer my-1 flex-1 flex items-center justify-center text-center">
+                    <div class="text-xs sm:text-sm font-bold text-silver-100 leading-snug line-clamp-2">
+                      ${escapeHtml(node.title)}
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <!-- شريط الإنجاز -->
+                    <div class="w-full h-1.5 bg-navy-950/80 rounded-full overflow-hidden">
+                      <div class="h-full bg-emerald-400 transition-all" style="width:${Math.round(mInfo.progressPct)}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-1">
+                      ${canDrill ? `
+                        <button type="button" data-drill-id="${cid}"
+                          class="flex-1 py-1 px-1.5 rounded-lg bg-navy-950/85 hover:bg-navy-950 text-[10px] font-bold text-sky-300 border border-sky-400/25 transition">
+                          تفصيل (${mInfo.activeChildrenCount}/8)
+                        </button>
+                      ` : `
+                        <span class="text-[10px] text-silver-300 bg-navy-950/70 px-1.5 py-0.5 rounded">
+                          ${mInfo.summaryDuration} يوم • وزن ${Math.round(mInfo.localPct)}%
+                        </span>
+                      `}
+                      <button type="button" data-edit-id="${cid}" title="تعديل"
+                        class="p-1 rounded-lg bg-navy-950/85 hover:bg-navy-950 text-silver-300 text-xs">✏️</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            } else {
+              html += `
+                <div data-edit-id="${cid}"
+                  class="cursor-pointer min-h-[130px] sm:min-h-[155px] rounded-2xl p-3 border border-dashed border-silver-300/20 hover:border-sky-400/50 bg-navy-950/40 hover:bg-navy-800/50 flex flex-col items-center justify-center text-center transition">
+                  <span class="text-xl text-silver-500">+</span>
+                  <span class="text-[11px] text-silver-400 font-semibold">[${cid}] خطوة م${displayLevel}</span>
+                  <span class="text-[10px] text-silver-500">(اختياري)</span>
+                </div>
+              `;
+            }
+            cIdx++;
+          }
+        }
+        html += '</div>';
+        container.innerHTML = html;
+        statsEl.textContent = `${filledCount} من 8 مربعات ممتلئة في هذا المستوى`;
+
+        container.querySelectorAll('[data-edit-id]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openEditModal(el.dataset.editId);
+          });
+        });
+        container.querySelectorAll('[data-drill-id]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            focusedParentId = btn.dataset.drillId;
+            renderMatrix3x3();
+            renderSmartSidePanel();
+          });
+        });
+      }
+
+      function renderSmartSidePanel() {
+        const plan = getActivePlan();
+        const list = document.getElementById('smartSideList');
+        const countEl = document.getElementById('sidePanelCount');
+
+        const childIds = getChildIds(focusedParentId).filter((cid) => computed.activeMap.has(cid));
+        countEl.textContent = `${childIds.length} خطوة`;
+
+        if (childIds.length === 0) {
+          list.innerHTML = `
+            <div class="p-6 text-center rounded-xl bg-navy-950/50 border border-dashed border-silver-300/15 text-xs text-silver-400">
+              لا توجد خطوات ممتلئة في هذا المستوى بعد. اضغط على أي مربع في المصفوفة لإضافة خطوة.
+            </div>
+          `;
+          return;
+        }
+
+        let html = '';
+        childIds.forEach((cid) => {
+          const node = plan.nodes[cid];
+          const mInfo = computed.metrics.get(cid);
+          const color = getGroupColor(cid);
+
+          html += `
+            <div class="rounded-xl p-3 bg-navy-800/80 border border-silver-300/15 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-navy-950" style="color:${color.text}">[${cid}]</span>
+                  <span class="text-xs font-bold text-silver-100 truncate">${escapeHtml(node.title)}</span>
+                </div>
+                <button type="button" data-side-edit="${cid}" class="text-xs text-silver-400 hover:text-white">⚙️</button>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 text-[11px]">
+                <div>
+                  <label class="block text-[9px] text-silver-400 mb-0.5">الوزن</label>
+                  <input type="number" min="1" value="${node.weight}" data-inline-id="${cid}" data-inline-field="weight"
+                    class="w-full bg-navy-950 border border-silver-300/15 rounded-lg px-2 py-1 text-silver-100 focus:outline-none focus:border-sky-400" />
+                </div>
+                <div>
+                  <label class="block text-[9px] text-silver-400 mb-0.5">المدة (يوم)</label>
+                  <input type="number" min="1" value="${node.duration}" data-inline-id="${cid}" data-inline-field="duration"
+                    class="w-full bg-navy-950 border border-silver-300/15 rounded-lg px-2 py-1 text-silver-100 focus:outline-none focus:border-sky-400" />
+                </div>
+                <div>
+                  <label class="block text-[9px] text-silver-400 mb-0.5">الإنجاز %</label>
+                  <input type="number" min="0" max="100" value="${Math.round(mInfo.progressPct)}" ${mInfo.hasChildren ? 'disabled title="يحسب تلقائياً من الأبناء"' : ''}
+                    data-inline-id="${cid}" data-inline-field="progress"
+                    class="w-full bg-navy-950 border border-silver-300/15 rounded-lg px-2 py-1 text-emerald-300 font-bold disabled:opacity-50 focus:outline-none focus:border-emerald-400" />
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between text-[10px] pt-1.5 border-t border-silver-300/10 text-silver-400">
+                <span>${mInfo.summaryStart} ← <b class="text-sky-300">${mInfo.summaryEnd}</b></span>
+                <span>وزن من الهدف: <b class="text-silver-200">${mInfo.globalPct.toFixed(1)}%</b></span>
+              </div>
+            </div>
+          `;
+        });
+
+        list.innerHTML = html;
+        list.querySelectorAll('[data-side-edit]').forEach((btn) => {
+          btn.addEventListener('click', () => openEditModal(btn.dataset.sideEdit));
+        });
+        list.querySelectorAll('[data-inline-field]').forEach((inp) => {
+          inp.addEventListener('change', () => updateNodeInline(inp.dataset.inlineId, inp.dataset.inlineField, inp.value));
+        });
+      }
+
+      // ==================== رسم التبويب 2: العرض الشامل (الشجري و 9×9) ====================
+      function renderOverview() {
+        const container = document.getElementById('overviewContainer');
+        if (overviewMode === 'tree') {
+          renderTreeView(container);
+        } else {
+          render9x9Overview(container);
+        }
+      }
+
+      function renderTreeView(container) {
+        const plan = getActivePlan();
+        const l1Ids = getChildIds(null).filter((id) => computed.activeMap.has(id));
+
+        if (l1Ids.length === 0) {
+          container.innerHTML = `<div class="p-8 text-center text-silver-400 text-sm">لا توجد خطوات مضافة بعد.</div>`;
+          return;
+        }
+
+        function buildTreeNode(id) {
+          const node = plan.nodes[id];
+          const mInfo = computed.metrics.get(id);
+          const color = getGroupColor(id);
+          const children = getChildIds(id).filter((cid) => computed.activeMap.has(cid));
+          const isCollapsed = collapsedTreeNodes.has(id);
+
+          let html = `
+            <div class="mb-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-navy-800/75 border border-silver-300/15 hover:border-sky-400/40 transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${children.length > 0 ? `
+                    <button type="button" data-tree-toggle="${id}" class="w-6 h-6 rounded-lg bg-navy-950 text-silver-300 hover:text-white text-xs flex items-center justify-center">
+                      ${isCollapsed ? '＋' : '－'}
+                    </button>
+                  ` : `<span class="w-6 h-6 inline-flex items-center justify-center text-silver-600 text-xs">•</span>`}
+                  <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-navy-950" style="color:${color.text}">[${id}] م${node.level}</span>
+                  <span class="text-xs sm:text-sm font-bold text-silver-100">${escapeHtml(node.title)}</span>
+                </div>
+
+                <div class="flex items-center gap-3 text-xs">
+                  <span class="text-[11px] text-silver-400 hidden sm:inline">${mInfo.summaryStart} ← ${mInfo.summaryEnd} (${mInfo.summaryDuration}ي)</span>
+                  <div class="flex items-center gap-1.5 min-w-[90px]">
+                    <div class="flex-1 h-1.5 bg-navy-950 rounded-full overflow-hidden">
+                      <div class="h-full bg-emerald-400" style="width:${Math.round(mInfo.progressPct)}%"></div>
+                    </div>
+                    <span class="text-[11px] font-bold text-emerald-300">${Math.round(mInfo.progressPct)}%</span>
+                  </div>
+                  ${node.level < 3 ? `
+                    <button type="button" data-tree-drill="${id}" class="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-300 text-[11px] font-bold hover:bg-sky-500/25">
+                      مصفوفة
+                    </button>
+                  ` : ''}
+                  <button type="button" data-tree-edit="${id}" class="p-1 rounded-lg bg-navy-950 text-silver-300 hover:text-white text-xs">✏️</button>
+                </div>
+              </div>
+          `;
+
+          if (children.length > 0 && !isCollapsed) {
+            html += `<div class="mr-5 sm:mr-8 mt-2 pr-3 border-r-2 border-silver-300/15">`;
+            children.forEach((cid) => { html += buildTreeNode(cid); });
+            html += `</div>`;
+          }
+          html += `</div>`;
+          return html;
+        }
+
+        let fullHtml = `
+          <div class="p-3.5 mb-4 rounded-xl bg-gradient-to-l from-sky-600/25 to-indigo-600/20 border border-sky-400/40 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold text-sky-300">الهدف الرئيسي</span>
+              <h3 class="text-sm sm:text-base font-extrabold text-white">${escapeHtml(plan.goalTitle) || 'غير محدد'}</h3>
+            </div>
+            <div class="text-xs font-extrabold text-emerald-300 bg-navy-950/70 px-3 py-1 rounded-full">
+              الإنجاز الكلي: ${Math.round(computed.overallProgress)}%
+            </div>
+          </div>
+        `;
+        l1Ids.forEach((id) => { fullHtml += buildTreeNode(id); });
+        container.innerHTML = fullHtml;
+
+        container.querySelectorAll('[data-tree-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.treeToggle;
+            if (collapsedTreeNodes.has(id)) collapsedTreeNodes.delete(id);
+            else collapsedTreeNodes.add(id);
+            renderOverview();
+          });
+        });
+        container.querySelectorAll('[data-tree-edit]').forEach((btn) => {
+          btn.addEventListener('click', () => openEditModal(btn.dataset.treeEdit));
+        });
+        container.querySelectorAll('[data-tree-drill]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            focusedParentId = btn.dataset.treeDrill;
+            switchTab('matrix');
+          });
+        });
+      }
+
+      function render9x9Overview(container) {
+        const plan = getActivePlan();
+        let html = '<div class="overflow-x-auto pb-2"><div class="min-w-[720px] grid grid-cols-3 gap-2">';
+        let outerIdx = 1;
+
+        for (let block = 0; block < 9; block++) {
+          if (block === 4) {
+            // البلوك الأوسط: الهدف + المستوى 1
+            html += '<div class="grid grid-cols-3 gap-1 p-1.5 rounded-xl bg-navy-950/90 border-2 border-sky-400/50">';
+            let rIdx = 1;
+            for (let c = 0; c < 9; c++) {
+              if (c === 4) {
+                html += `<div data-ov-edit="goal" class="cursor-pointer h-16 p-1 rounded-lg bg-sky-600/35 border border-sky-300/70 flex items-center justify-center text-center text-[10px] font-extrabold text-white leading-tight overflow-hidden"><span class="line-clamp-3">${escapeHtml(plan.goalTitle) || 'الهدف الرئيسي'}</span></div>`;
+              } else {
+                const id = String(rIdx);
+                const node = plan.nodes[id];
+                const color = getGroupColor(id);
+                html += `<div data-ov-edit="${id}" style="border-color:${color.border}88; background:${node && node.title ? color.bg : 'rgba(15,23,42,0.5)'}" class="cursor-pointer h-16 p-1 rounded-lg border flex items-center justify-center text-center text-[9px] font-bold text-silver-100 leading-tight overflow-hidden hover:brightness-125 transition"><span class="line-clamp-3">${node && node.title ? escapeHtml(node.title) : '+'}</span></div>`;
+                rIdx++;
+              }
+            }
+            html += '</div>';
+          } else {
+            const mId = String(outerIdx);
+            const mNode = plan.nodes[mId];
+            const color = getGroupColor(mId);
+            html += `<div style="border-color:${color.border}55" class="grid grid-cols-3 gap-1 p-1.5 rounded-xl bg-navy-950/60 border">`;
+            let sIdx = 1;
+            for (let c = 0; c < 9; c++) {
+              if (c === 4) {
+                html += `<div data-ov-edit="${mId}" style="border-color:${color.border}; background:${color.bg}" class="cursor-pointer h-16 p-1 rounded-lg border flex items-center justify-center text-center text-[9px] font-extrabold text-white leading-tight overflow-hidden"><span class="line-clamp-3">${mNode && mNode.title ? escapeHtml(mNode.title) : `[${mId}]`}</span></div>`;
+              } else {
+                const sId = `${mId}.${sIdx}`;
+                const sNode = plan.nodes[sId];
+                const isFilled = Boolean(sNode && sNode.title && sNode.title.trim());
+                const mInfo = computed.metrics.get(sId);
+                const l3Count = mInfo ? mInfo.activeChildrenCount : 0;
+                html += `
+                  <div data-ov-drill="${isFilled ? sId : ''}" data-ov-edit="${!isFilled ? sId : ''}"
+                    title="${isFilled ? 'اضغط للدخول للمستوى 3' : 'اضغط للإضافة'}"
+                    class="cursor-pointer h-16 p-1 rounded-lg border ${isFilled ? 'border-silver-300/20 bg-navy-800/85 text-silver-100' : 'border-silver-300/10 bg-navy-950/40 text-silver-500'} flex flex-col items-center justify-center text-center text-[9px] leading-tight overflow-hidden hover:border-sky-400/60 transition relative">
+                    <span class="line-clamp-2">${isFilled ? escapeHtml(sNode.title) : '+'}</span>
+                    ${l3Count > 0 ? `<span class="mt-0.5 text-[8px] px-1 rounded bg-teal-500/25 text-teal-300 font-bold">م3: ${l3Count}</span>` : ''}
+                  </div>
+                `;
+                sIdx++;
+              }
+            }
+            html += '</div>';
+            outerIdx++;
+          }
+        }
+        html += '</div></div>';
+        container.innerHTML = html;
+
+        container.querySelectorAll('[data-ov-edit]').forEach((el) => {
+          if (!el.dataset.ovEdit) return;
+          el.addEventListener('click', () => openEditModal(el.dataset.ovEdit));
+        });
+        container.querySelectorAll('[data-ov-drill]').forEach((el) => {
+          if (!el.dataset.ovDrill) return;
+          el.addEventListener('click', () => {
+            focusedParentId = el.dataset.ovDrill;
+            switchTab('matrix');
+          });
+        });
+      }
+
+      // ==================== رسم التبويب 3: الجدول الزمني الكامل ====================
+      function renderFullScheduleTable() {
+        const container = document.getElementById('fullScheduleTableContainer');
+        const filter = document.getElementById('scheduleLevelFilter').value;
+
+        const allNodes = Array.from(computed.activeMap.values())
+          .filter((n) => filter === 'all' || String(n.level) === filter)
+          .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+
+        if (allNodes.length === 0) {
+          container.innerHTML = `<div class="p-8 text-center text-silver-400 text-sm">لا توجد خطوات مطابقة للفلتر الحالي.</div>`;
+          return;
+        }
+
+        const predList = Array.from(computed.activeMap.values()).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+
+        let html = `
+          <table class="w-full text-right text-xs border-collapse min-w-[980px]">
+            <thead>
+              <tr class="bg-navy-950/90 text-silver-300 border-b border-silver-300/20">
+                <th class="p-2.5">الكود</th>
+                <th class="p-2.5">المستوى</th>
+                <th class="p-2.5">الخطوة</th>
+                <th class="p-2.5 w-20">الوزن</th>
+                <th class="p-2.5 w-24">الإنجاز %</th>
+                <th class="p-2.5 w-20">المدة (يوم)</th>
+                <th class="p-2.5 w-44">الارتباط بخطوة سابقة</th>
+                <th class="p-2.5 w-32">النوع</th>
+                <th class="p-2.5">البداية</th>
+                <th class="p-2.5">النهاية</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-silver-300/10">
+        `;
+
+        allNodes.forEach((node) => {
+          const mInfo = computed.metrics.get(node.id);
+          const lvlBadge = node.level === 1
+            ? 'bg-sky-500/20 text-sky-300'
+            : node.level === 2
+              ? 'bg-violet-500/20 text-violet-300'
+              : 'bg-teal-500/20 text-teal-300';
+
+          let predOpts = '<option value="">بدون ارتباط</option>';
+          predList.forEach((o) => {
+            if (o.id === node.id) return;
+            predOpts += `<option value="${o.id}" ${node.predecessorId === o.id ? 'selected' : ''}>[${o.id}] ${escapeHtml(o.title)}</option>`;
+          });
+
+          html += `
+            <tr class="hover:bg-navy-800/40 transition">
+              <td class="p-2.5 font-mono font-bold text-silver-200">${node.id}</td>
+              <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${lvlBadge}">مستوى ${node.level}</span></td>
+              <td class="p-2.5 font-bold text-silver-100 cursor-pointer hover:text-sky-300" data-tbl-edit="${node.id}">
+                ${escapeHtml(node.title)}
+              </td>
+              <td class="p-2.5">
+                <input type="number" min="1" value="${node.weight}" data-tbl-id="${node.id}" data-tbl-field="weight"
+                  class="w-16 bg-navy-950 border border-silver-300/15 rounded-lg px-2 py-1 text-silver-100" />
+              </td>
+              <td class="p-2.5">
+                <input type="number" min="0" max="100" value="${Math.round(mInfo.progressPct)}" ${mInfo.hasChildren ? 'disabled title="يحسب تلقائياً من الأبناء"' : ''}
+                  data-tbl-id="${node.id}" data-tbl-field="progress"
+                  class="w-16 bg-navy-950 border border-silver-300/15 rounded-lg px-2 py-1 text-emerald-300 font-bold disabled:opacity-50" />
+              </td>
+              <td class="p-2.5">
+                <input type="number" min="1" value="${node.duration}" data-tbl-id="${node.id}" data-tbl-field="duration"
+                  class="w-16 bg-navy-950 border border-silver-300/15 rounded-lg px-2 py-1 text-silver-100" />
+              </td>
+              <td class="p-2.5">
+                <select data-tbl-id="${node.id}" data-tbl-field="predecessorId"
+                  class="w-40 bg-navy-950 border border-silver-300/15 rounded-lg px-2 py-1 text-silver-100 text-[11px]">
+                  ${predOpts}
+                </select>
+              </td>
+              <td class="p-2.5">
+                <select data-tbl-id="${node.id}" data-tbl-field="relationType"
+                  class="w-28 bg-navy-950 border border-silver-300/15 rounded-lg px-2 py-1 text-silver-100 text-[11px]">
+                  <option value="sequential" ${node.relationType === 'sequential' ? 'selected' : ''}>توالي</option>
+                  <option value="parallel" ${node.relationType === 'parallel' ? 'selected' : ''}>توازي</option>
+                </select>
+              </td>
+              <td class="p-2.5 font-mono text-[11px] text-silver-300">${mInfo.summaryStart}</td>
+              <td class="p-2.5 font-mono text-[11px] text-sky-300 font-bold">${mInfo.summaryEnd}</td>
+            </tr>
+          `;
+        });
+
+        html += '</tbody></table>';
+        container.innerHTML = html;
+
+        container.querySelectorAll('[data-tbl-edit]').forEach((el) => {
+          el.addEventListener('click', () => openEditModal(el.dataset.tblEdit));
+        });
+        container.querySelectorAll('[data-tbl-field]').forEach((el) => {
+          el.addEventListener('change', () => updateNodeInline(el.dataset.tblId, el.dataset.tblField, el.value));
+        });
+      }
+
+      function updateNodeInline(nodeId, field, val) {
+        const plan = getActivePlan();
+        const node = plan.nodes[nodeId];
+        if (!node) return;
+
+        if (field === 'predecessorId') {
+          if (wouldCreateCycle(plan, nodeId, val)) {
+            showToast('لا يمكن إنشاء ارتباط دائري بين الخطوات!', 'error');
+            renderAll();
+            return;
+          }
+          node.predecessorId = val;
+        } else if (field === 'weight') {
+          node.weight = Math.max(1, Number(val) || 1);
+        } else if (field === 'duration') {
+          node.duration = Math.max(1, Number(val) || 1);
+        } else if (field === 'progress') {
+          node.progress = Math.max(0, Math.min(100, Number(val) || 0));
+        } else if (field === 'relationType') {
+          node.relationType = val;
+        }
+        saveAndRenderAll();
+      }
+
+      // ==================== رسم التبويب 4: مخطط جانت ومؤشرات الأداء ====================
+      function renderGantt() {
+        const plan = getActivePlan();
+        const kpiContainer = document.getElementById('ganttKpiContainer');
+        const chartContainer = document.getElementById('ganttChartContainer');
+
+        kpiContainer.innerHTML = `
+          <div class="metallic-card rounded-2xl p-3.5 col-span-2">
+            <div class="text-[11px] text-silver-400 mb-1">الهدف الرئيسي</div>
+            <div class="text-xs sm:text-sm font-extrabold text-silver-100 truncate">${escapeHtml(plan.goalTitle) || 'غير محدد'}</div>
+          </div>
+          <div class="metallic-card rounded-2xl p-3.5">
+            <div class="text-[11px] text-silver-400 mb-1">تاريخ الانتهاء المتوقع</div>
+            <div class="text-sm font-bold text-sky-400">${computed.projectEnd}</div>
+          </div>
+          <div class="metallic-card rounded-2xl p-3.5">
+            <div class="text-[11px] text-silver-400 mb-1">المدة الكلية</div>
+            <div class="text-sm font-bold text-silver-100">${computed.totalDuration} يوم</div>
+          </div>
+          <div class="metallic-card rounded-2xl p-3.5">
+            <div class="text-[11px] text-silver-400 mb-1">إجمالي الخطوات</div>
+            <div class="text-xs font-bold text-silver-200">${computed.counts.total} (م1:${computed.counts.l1} | م2:${computed.counts.l2} | م3:${computed.counts.l3})</div>
+          </div>
+          <div class="metallic-card rounded-2xl p-3.5">
+            <div class="text-[11px] text-silver-400 mb-1">الإنجاز الموزون</div>
+            <div class="text-sm font-extrabold text-emerald-400">${Math.round(computed.overallProgress)}%</div>
+          </div>
+        `;
+
+        const sortedNodes = Array.from(computed.activeMap.values()).sort((a, b) => {
+          const ma = computed.metrics.get(a.id);
+          const mb = computed.metrics.get(b.id);
+          return ma.summaryStart.localeCompare(mb.summaryStart) || a.id.localeCompare(b.id, undefined, { numeric: true });
+        });
+
+        if (sortedNodes.length === 0) {
+          chartContainer.innerHTML = `<div class="p-8 text-center text-silver-400 text-sm">لا توجد خطوات لعرضها في مخطط جانت.</div>`;
+          return;
+        }
+
+        const totalDays = Math.max(1, computed.totalDuration);
+        let rowsHtml = '';
+
+        sortedNodes.forEach((node) => {
+          const mInfo = computed.metrics.get(node.id);
+          const offsetPct = (diffDays(computed.projectStart, mInfo.summaryStart) / totalDays) * 100;
+          const widthPct = Math.max(2.5, (mInfo.summaryDuration / totalDays) * 100);
+          const barBg = node.level === 1 ? 'bg-sky-500/40 border-sky-400' : node.level === 2 ? 'bg-violet-500/40 border-violet-400' : 'bg-teal-500/40 border-teal-400';
+          const indent = node.level === 1 ? '' : node.level === 2 ? 'pr-3' : 'pr-6';
+
+          rowsHtml += `
+            <div class="grid grid-cols-12 items-center gap-2 py-2 border-b border-silver-300/10 px-2 hover:bg-navy-800/35 transition">
+              <div class="col-span-4 sm:col-span-3 ${indent} min-w-0">
+                <div class="text-xs font-bold text-silver-100 truncate">[${node.id}] ${escapeHtml(node.title)}</div>
+                <div class="text-[10px] text-silver-400">م${node.level} • ${mInfo.summaryDuration}ي • إنجاز ${Math.round(mInfo.progressPct)}%</div>
+              </div>
+              <div class="col-span-8 sm:col-span-9 relative h-6 bg-navy-950/70 rounded-lg overflow-hidden border border-silver-300/10">
+                <div style="right:${offsetPct}%; width:${widthPct}%;"
+                  title="[${node.id}] ${escapeHtml(node.title)}: ${mInfo.summaryStart} إلى ${mInfo.summaryEnd}"
+                  class="absolute top-0.5 bottom-0.5 rounded-md border ${barBg} overflow-hidden flex items-center px-1.5">
+                  <div style="width:${Math.round(mInfo.progressPct)}%;" class="absolute inset-y-0 right-0 bg-emerald-400/55"></div>
+                  <span class="relative z-10 text-[9px] font-bold text-white whitespace-nowrap">${Math.round(mInfo.progressPct)}%</span>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        chartContainer.innerHTML = `
+          <div class="min-w-[680px]">
+            <div class="grid grid-cols-12 gap-2 px-2 pb-2 text-[11px] font-bold text-silver-400 border-b border-silver-300/15">
+              <div class="col-span-4 sm:col-span-3">الخطوة</div>
+              <div class="col-span-8 sm:col-span-9 flex justify-between">
+                <span>${computed.projectStart}</span>
+                <span>المنتصف (${Math.round(totalDays / 2)} يوم)</span>
+                <span>${computed.projectEnd}</span>
+              </div>
+            </div>
+            ${rowsHtml}
+          </div>
+        `;
+      }
+
+      // ==================== رسم قائمة الخطط المحفوظة في القائمة الجانبية ====================
+      function renderSavedPlansDrawer() {
+        const list = document.getElementById('savedPlansList');
+        let html = '';
+
+        plans.forEach((p) => {
+          const isCurrent = p.id === activePlanId;
+          const pComp = computePlan(p);
+          const dateStr = p.updatedAt ? new Date(p.updatedAt).toLocaleDateString('ar-EG') : '';
+
+          html += `
+            <div class="rounded-xl p-3 border ${isCurrent ? 'bg-sky-500/15 border-sky-400/50' : 'bg-navy-800/70 border-silver-300/15'} space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-silver-100 truncate">${escapeHtml(p.name)}</div>
+                  <div class="text-[10px] text-silver-400 truncate">${escapeHtml(p.goalTitle) || 'بدون هدف رئيسي'}</div>
+                </div>
+                ${isCurrent ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500 text-navy-950 font-extrabold shrink-0">نشطة</span>' : ''}
+              </div>
+
+              <div class="flex items-center gap-2 text-[10px] text-silver-300">
+                <div class="flex-1 h-1.5 bg-navy-950 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-400" style="width:${Math.round(pComp.overallProgress)}%"></div>
+                </div>
+                <span class="font-bold text-emerald-300">${Math.round(pComp.overallProgress)}%</span>
+              </div>
+
+              <div class="flex items-center justify-between text-[10px] text-silver-400">
+                <span>${pComp.counts.total} خطوة • ${dateStr}</span>
+                <div class="flex items-center gap-1">
+                  ${!isCurrent ? `<button type="button" data-plan-open="${p.id}" class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 font-bold">فتح</button>` : ''}
+                  <button type="button" data-plan-rename="${p.id}" class="px-1.5 py-0.5 rounded bg-navy-950 text-silver-300 hover:text-white" title="تغيير الاسم">✏️</button>
+                  ${plans.length > 1 ? `<button type="button" data-plan-delete="${p.id}" class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 hover:bg-rose-500/25" title="حذف">🗑️</button>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        list.innerHTML = html;
+
+        list.querySelectorAll('[data-plan-open]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activePlanId = btn.dataset.planOpen;
+            focusedParentId = null;
+            saveAndRenderAll();
+            closeDrawer();
+            showToast('تم فتح الخطة بنجاح.', 'success');
+          });
+        });
+
+        list.querySelectorAll('[data-plan-rename]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = plans.find((x) => x.id === btn.dataset.planRename);
+            if (!target) return;
+            openInputModal('تغيير اسم الخطة', 'أدخل الاسم الجديد للخطة:', target.name, (newName) => {
+              if (!newName.trim()) return;
+              target.name = newName.trim();
+              saveAndRenderAll();
+              showToast('تم تغيير اسم الخطة.', 'success');
+            });
+          });
+        });
+
+        list.querySelectorAll('[data-plan-delete]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = plans.find((x) => x.id === btn.dataset.planDelete);
+            if (!target) return;
+            openConfirmModal('حذف الخطة', `هل أنت متأكد من حذف خطة "${target.name}" نهائياً؟`, () => {
+              plans = plans.filter((x) => x.id !== target.id);
+              if (activePlanId === target.id) activePlanId = plans[0].id;
+              focusedParentId = null;
+              saveAndRenderAll();
+              showToast('تم حذف الخطة.', 'info');
+            });
+          });
+        });
+      }
+
+      // ==================== تصدير PDF الاحترافي باللغة العربية ====================
+      function exportPlanToPDF() {
+        const plan = getActivePlan();
+        const printArea = document.getElementById('pdfPrintArea');
+        const allNodes = Array.from(computed.activeMap.values()).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+
+        let rowsHtml = '';
+        allNodes.forEach((node) => {
+          const mInfo = computed.metrics.get(node.id);
+          const predTitle = node.predecessorId && computed.activeMap.has(node.predecessorId)
+            ? `[${node.predecessorId}] ${computed.activeMap.get(node.predecessorId).title}`
+            : '—';
+          const rel = node.predecessorId ? (node.relationType === 'parallel' ? 'توازي' : 'توالي') : 'مستقلة';
+          const rowBg = node.level === 1 ? '#e0f2fe' : node.level === 2 ? '#f3e8ff' : '#ffffff';
+
+          rowsHtml += `
+            <tr style="background:${rowBg};">
+              <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold;">${node.id}</td>
+              <td style="border:1px solid #cbd5e1; padding:6px;">م${node.level}</td>
+              <td style="border:1px solid #cbd5e1; padding:6px; font-weight:${node.level === 1 ? 'bold' : 'normal'};">${escapeHtml(node.title)}</td>
+              <td style="border:1px solid #cbd5e1; padding:6px;">${node.weight}</td>
+              <td style="border:1px solid #cbd5e1; padding:6px;">${escapeHtml(predTitle)}</td>
+              <td style="border:1px solid #cbd5e1; padding:6px;">${rel}</td>
+              <td style="border:1px solid #cbd5e1; padding:6px;">${mInfo.summaryDuration}ي</td>
+              <td style="border:1px solid #cbd5e1; padding:6px;">${mInfo.summaryStart}</td>
+              <td style="border:1px solid #cbd5e1; padding:6px;">${mInfo.summaryEnd}</td>
+              <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold; color:#047857;">${Math.round(mInfo.progressPct)}%</td>
+            </tr>
+          `;
+        });
+
+        printArea.innerHTML = `
+          <div style="border-bottom:3px solid #0284c7; padding-bottom:12px; margin-bottom:16px;">
+            <h1 style="font-size:20px; font-weight:800; color:#0f172a; margin:0 0 4px 0;">${escapeHtml(plan.name)}</h1>
+            <p style="font-size:14px; color:#334155; margin:0 0 8px 0;"><b>الهدف الرئيسي:</b> ${escapeHtml(plan.goalTitle) || 'غير محدد'}</p>
+            <div style="display:flex; gap:16px; font-size:12px; color:#475569; flex-wrap:wrap;">
+              <span><b>البداية:</b> ${computed.projectStart}</span>
+              <span><b>النهاية المتوقعة:</b> ${computed.projectEnd}</span>
+              <span><b>المدة الكلية:</b> ${computed.totalDuration} يوم</span>
+              <span><b>الإنجاز الكلي الموزون:</b> ${Math.round(computed.overallProgress)}%</span>
+              <span><b>الخطوات:</b> ${computed.counts.total} (م1: ${computed.counts.l1} | م2: ${computed.counts.l2} | م3: ${computed.counts.l3})</span>
+            </div>
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:11px; text-align:right;">
+            <thead>
+              <tr style="background:#0f172a; color:#ffffff;">
+                <th style="border:1px solid #334155; padding:7px;">الكود</th>
+                <th style="border:1px solid #334155; padding:7px;">المستوى</th>
+                <th style="border:1px solid #334155; padding:7px;">الخطوة</th>
+                <th style="border:1px solid #334155; padding:7px;">الوزن</th>
+                <th style="border:1px solid #334155; padding:7px;">التبعية</th>
+                <th style="border:1px solid #334155; padding:7px;">النوع</th>
+                <th style="border:1px solid #334155; padding:7px;">المدة</th>
+                <th style="border:1px solid #334155; padding:7px;">البداية</th>
+                <th style="border:1px solid #334155; padding:7px;">النهاية</th>
+                <th style="border:1px solid #334155; padding:7px;">الإنجاز</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+
+        if (typeof window.html2pdf === 'function') {
+          showToast('جاري تجهيز ملف الـ PDF...', 'info');
+          printArea.classList.remove('hidden');
+          const opt = {
+            margin: 8,
+            filename: `${plan.name.replace(/\s+/g, '_')}_${getTodayStr()}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+          };
+          window.html2pdf().set(opt).from(printArea).save().then(() => {
+            printArea.classList.add('hidden');
+            showToast('تم تصدير ملف PDF بنجاح!', 'success');
+          }).catch(() => {
+            printArea.classList.add('hidden');
+            window.print();
+          });
+        } else {
+          window.print();
+        }
+      }
+
+      // ==================== تصدير Excel (.xlsx) بـ 3 أوراق عمل مع بديل CSV ====================
+      function exportPlanToExcel() {
+        const plan = getActivePlan();
+        const allNodes = Array.from(computed.activeMap.values()).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+
+        // الورقة 1: ملخص الخطة والإنجاز
+        const sheet1Data = [
+          ['البند', 'القيمة'],
+          ['اسم الخطة', plan.name],
+          ['الهدف الرئيسي', plan.goalTitle || 'غير محدد'],
+          ['تاريخ بداية الخطة', computed.projectStart],
+          ['تاريخ النهاية المتوقع', computed.projectEnd],
+          ['المدة الإجمالية (أيام)', computed.totalDuration],
+          ['نسبة الإنجاز الكلي الموزون (%)', Number(computed.overallProgress.toFixed(1))],
+          ['إجمالي الخطوات النشطة', computed.counts.total],
+          ['خطوات المستوى 1', computed.counts.l1],
+          ['خطوات المستوى 2', computed.counts.l2],
+          ['خطوات المستوى 3', computed.counts.l3],
+        ];
+
+        // الورقة 2: تفاصيل الخطوات والإنجاز
+        const sheet2Data = [[
+          'الكود الهرمي', 'المستوى', 'اسم الخطوة', 'الخطوة الأب', 'الوزن', 'الوزن النسبي من الهدف %',
+          'الخطوة السابقة', 'نوع العلاقة', 'المدة (أيام)', 'تاريخ البداية', 'تاريخ النهاية', 'نسبة الإنجاز %', 'الحالة'
+        ]];
+
+        allNodes.forEach((node) => {
+          const mInfo = computed.metrics.get(node.id);
+          const parentTitle = node.parentId && computed.activeMap.has(node.parentId) ? computed.activeMap.get(node.parentId).title : 'الهدف الرئيسي';
+          const predTitle = node.predecessorId && computed.activeMap.has(node.predecessorId) ? `[${node.predecessorId}] ${computed.activeMap.get(node.predecessorId).title}` : '—';
+          const rel = node.predecessorId ? (node.relationType === 'parallel' ? 'توازي' : 'توالي') : 'مستقلة';
+          const status = mInfo.progressPct >= 100 ? 'مكتمل' : mInfo.progressPct > 0 ? 'قيد التنفيذ' : 'لم يبدأ';
+
+          sheet2Data.push([
+            node.id,
+            `المستوى ${node.level}`,
+            node.title,
+            parentTitle,
+            node.weight,
+            Number(mInfo.globalPct.toFixed(2)),
+            predTitle,
+            rel,
+            mInfo.summaryDuration,
+            mInfo.summaryStart,
+            mInfo.summaryEnd,
+            Math.round(mInfo.progressPct),
+            status,
+          ]);
+        });
+
+        // الورقة 3: ملخص إنجاز المراحل (المستوى 1 و 2)
+        const sheet3Data = [['الكود', 'المستوى', 'المرحلة / الخطوة', 'عدد الأبناء النشطين', 'الوزن من الهدف %', 'نسبة الإنجاز %']];
+        allNodes.filter((n) => n.level <= 2).forEach((node) => {
+          const mInfo = computed.metrics.get(node.id);
+          sheet3Data.push([
+            node.id,
+            `المستوى ${node.level}`,
+            node.title,
+            mInfo.activeChildrenCount,
+            Number(mInfo.globalPct.toFixed(1)),
+            Math.round(mInfo.progressPct),
+          ]);
+        });
+
+        if (typeof window.XLSX !== 'undefined') {
+          const wb = window.XLSX.utils.book_new();
+          const ws1 = window.XLSX.utils.aoa_to_sheet(sheet1Data);
+          const ws2 = window.XLSX.utils.aoa_to_sheet(sheet2Data);
+          const ws3 = window.XLSX.utils.aoa_to_sheet(sheet3Data);
+
+          [ws1, ws2, ws3].forEach((ws) => {
+            ws['!views'] = [{ rightToLeft: true }];
+          });
+
+          window.XLSX.utils.book_append_sheet(wb, ws1, 'ملخص الخطة والإنجاز');
+          window.XLSX.utils.book_append_sheet(wb, ws2, 'تفاصيل الخطوات والإنجاز');
+          window.XLSX.utils.book_append_sheet(wb, ws3, 'ملخص إنجاز المراحل');
+
+          window.XLSX.writeFile(wb, `${plan.name.replace(/\s+/g, '_')}_${getTodayStr()}.xlsx`);
+          showToast('تم تصدير ملف الإكسيل (.xlsx) بنجاح!', 'success');
+        } else {
+          // بديل CSV بترميز UTF-8 BOM في حال عدم توفر الإنترنت
+          const csvContent = '\uFEFF' + sheet2Data.map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${plan.name.replace(/\s+/g, '_')}_${getTodayStr()}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('تم تصدير ملف CSV (بديل إكسيل) بنجاح!', 'success');
+        }
+      }
+
+      // ==================== التحديث الشامل والتبويبات ====================
+      function switchTab(tabName) {
+        currentTab = tabName;
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const active = b.dataset.tab === currentTab;
+          b.className = active
+            ? 'tab-btn px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-sky-500/20 text-sky-300 border border-sky-400/30'
+            : 'tab-btn px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap text-silver-400 hover:text-silver-100 hover:bg-navy-800 border border-transparent';
+        });
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+        document.getElementById(`tab-${currentTab}`).classList.remove('hidden');
+        renderAll();
+      }
+
+      function renderAll() {
+        const plan = getActivePlan();
+        computed = computePlan(plan);
+
+        document.getElementById('activePlanNameHeader').textContent = plan.name;
+        document.getElementById('projectStartDate').value = computed.projectStart;
+        document.getElementById('headerEndDate').textContent = computed.projectEnd;
+        const pct = Math.round(computed.overallProgress);
+        document.getElementById('headerProgressBar').style.width = `${pct}%`;
+        document.getElementById('headerProgressText').textContent = `${pct}%`;
+        document.getElementById('headerStepCount').textContent = `${computed.counts.total} خطوة (م1:${computed.counts.l1} • م2:${computed.counts.l2} • م3:${computed.counts.l3})`;
+
+        renderMatrix3x3();
+        renderSmartSidePanel();
+        renderOverview();
+        renderFullScheduleTable();
+        renderGantt();
+        renderSavedPlansDrawer();
+      }
+
+      function saveAndRenderAll() {
+        persistPlans();
+        renderAll();
+      }
+
+      // ==================== القائمة الجانبية (Drawer) ====================
+      const drawer = document.getElementById('sideDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      function openDrawer() {
+        renderSavedPlansDrawer();
+        drawer.classList.remove('translate-x-full');
+        backdrop.classList.remove('hidden');
+      }
+      function closeDrawer() {
+        drawer.classList.add('translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+
+      // ==================== ربط الأحداث ====================
+      function initEvents() {
+        // التبويبات
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // تاريخ البداية
+        document.getElementById('projectStartDate').addEventListener('change', (e) => {
+          getActivePlan().startDate = e.target.value || getTodayStr();
+          saveAndRenderAll();
+          showToast('تم تحديث تاريخ بداية الخطة.', 'success');
+        });
+
+        // وضع ملء الشاشة Full Screen
+        const fsBtn = document.getElementById('fullscreenBtn');
+        const updateFsUI = () => {
+          const isFs = Boolean(document.fullscreenElement);
+          document.getElementById('fullscreenIcon').textContent = isFs ? '🗗' : '⛶';
+          document.getElementById('fullscreenText').textContent = isFs ? 'إنهاء ملء الشاشة' : 'ملء الشاشة';
+        };
+        fsBtn.addEventListener('click', () => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => showToast('المتصفح لا يدعم وضع ملء الشاشة هنا.', 'error'));
+          } else {
+            document.exitFullscreen?.();
+          }
+        });
+        document.addEventListener('fullscreenchange', updateFsUI);
+
+        // تصدير PDF و Excel
+        document.getElementById('exportPdfBtn').addEventListener('click', exportPlanToPDF);
+        document.getElementById('exportExcelBtn').addEventListener('click', exportPlanToExcel);
+
+        // القائمة الجانبية
+        document.getElementById('openDrawerBtn').addEventListener('click', openDrawer);
+        document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+        backdrop.addEventListener('click', closeDrawer);
+
+        // أزرار إدارة الخطط
+        document.getElementById('newPlanBtn').addEventListener('click', () => {
+          openInputModal('إنشاء خطة جديدة', 'أدخل اسماً للخطة الجديدة:', `خطة ${plans.length + 1}`, (name) => {
+            if (!name.trim()) return;
+            const np = createEmptyPlan(name.trim());
+            plans.unshift(np);
+            activePlanId = np.id;
+            focusedParentId = null;
+            saveAndRenderAll();
+            closeDrawer();
+            showToast('تم إنشاء الخطة الجديدة بنجاح.', 'success');
+          });
+        });
+
+        document.getElementById('savePlanBtn').addEventListener('click', () => {
+          persistPlans();
+          renderSavedPlansDrawer();
+          showToast('تم حفظ جميع التعديلات على الخطة الحالية.', 'success');
+        });
+
+        document.getElementById('saveAsCopyBtn').addEventListener('click', () => {
+          const curr = getActivePlan();
+          openInputModal('حفظ كنسخة جديدة', 'أدخل اسم النسخة الجديدة:', `${curr.name} (نسخة)`, (name) => {
+            if (!name.trim()) return;
+            const copy = JSON.parse(JSON.stringify(curr));
+            copy.id = 'plan_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            copy.name = name.trim();
+            copy.updatedAt = new Date().toISOString();
+            plans.unshift(copy);
+            activePlanId = copy.id;
+            saveAndRenderAll();
+            showToast('تم حفظ نسخة جديدة من الخطة.', 'success');
+          });
+        });
+
+        document.getElementById('loadSamplePlanBtn').addEventListener('click', () => {
+          const sample = createSample3LevelPlan();
+          plans.unshift(sample);
+          activePlanId = sample.id;
+          focusedParentId = null;
+          saveAndRenderAll();
+          closeDrawer();
+          showToast('تم إنشاء وفتح خطة تجريبية بـ 3 مستويات!', 'success');
+        });
+
+        // تصدير واستيراد JSON
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+          const plan = getActivePlan();
+          const blob = new Blob([JSON.stringify(plan, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${plan.name.replace(/\s+/g, '_')}_${getTodayStr()}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('تم تصدير ملف النسخة الاحتياطية JSON.', 'success');
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (parsed && typeof parsed.nodes === 'object') {
+                parsed.id = 'plan_' + Date.now();
+                parsed.name = parsed.name || 'خطة مستوردة';
+                plans.unshift(parsed);
+                activePlanId = parsed.id;
+                focusedParentId = null;
+                saveAndRenderAll();
+                closeDrawer();
+                showToast('تم استيراد الخطة بنجاح!', 'success');
+              } else {
+                showToast('ملف JSON غير متوافق.', 'error');
+              }
+            } catch {
+              showToast('حدث خطأ أثناء قراءة الملف.', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // تبديل العرض الشامل (شجري / 9×9)
+        document.getElementById('overviewTreeBtn').addEventListener('click', () => {
+          overviewMode = 'tree';
+          document.getElementById('overviewTreeBtn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-sky-500 text-navy-950';
+          document.getElementById('overview9x9Btn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-silver-400 hover:text-silver-100';
+          renderOverview();
+        });
+        document.getElementById('overview9x9Btn').addEventListener('click', () => {
+          overviewMode = '9x9';
+          document.getElementById('overview9x9Btn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-sky-500 text-navy-950';
+          document.getElementById('overviewTreeBtn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-silver-400 hover:text-silver-100';
+          renderOverview();
+        });
+
+        // فلتر الجدول الزمني
+        document.getElementById('scheduleLevelFilter').addEventListener('change', renderFullScheduleTable);
+
+        // نافذة التعديل
+        document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
+        document.getElementById('cancelEditModalBtn').addEventListener('click', closeEditModal);
+        document.getElementById('editPredecessorSelect').addEventListener('change', togglePredecessorFields);
+        document.getElementById('editProgressInput').addEventListener('input', (e) => {
+          document.getElementById('editProgressValueLabel').textContent = `${e.target.value}%`;
+        });
+        document.getElementById('clearCellBtn').addEventListener('click', () => {
+          document.getElementById('editTitleInput').value = '';
+          document.getElementById('editModalForm').requestSubmit();
+        });
+
+        document.getElementById('editModalForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const plan = getActivePlan();
+          const id = document.getElementById('editNodeId').value;
+          const title = document.getElementById('editTitleInput').value.trim();
+
+          if (id === 'goal') {
+            plan.goalTitle = title;
+          } else if (!title) {
+            delete plan.nodes[id];
+          } else {
+            const predId = document.getElementById('editPredecessorSelect').value;
+            if (wouldCreateCycle(plan, id, predId)) {
+              showToast('لا يمكن إنشاء ارتباط دائري بين الخطوات!', 'error');
+              return;
+            }
+            plan.nodes[id] = {
+              id,
+              level: getLevelOfId(id),
+              parentId: getParentId(id),
+              title,
+              weight: Math.max(1, Number(document.getElementById('editWeightInput').value) || 10),
+              duration: Math.max(1, Number(document.getElementById('editDurationInput').value) || 1),
+              predecessorId: predId,
+              relationType: document.querySelector('input[name="editRelationType"]:checked').value,
+              customStartDate: document.getElementById('editCustomStartInput').value,
+              progress: Math.max(0, Math.min(100, Number(document.getElementById('editProgressInput').value) || 0)),
+            };
+          }
+          closeEditModal();
+          saveAndRenderAll();
+          showToast('تم حفظ التعديلات.', 'success');
+        });
+
+        // نافذة الإدخال والتأكيد
+        document.getElementById('inputCancelBtn').addEventListener('click', closeInputModal);
+        document.getElementById('inputOkBtn').addEventListener('click', () => {
+          const val = document.getElementById('inputModalField').value;
+          if (typeof inputCb === 'function') inputCb(val);
+          closeInputModal();
+        });
+        document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+        document.getElementById('confirmOkBtn').addEventListener('click', () => {
+          if (typeof confirmCb === 'function') confirmCb();
+          closeConfirmModal();
+        });
+      }
+
+      // تشغيل التطبيق
+      loadAllPlans();
+      initEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
